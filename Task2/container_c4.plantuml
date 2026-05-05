@@ -1,0 +1,99 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Диаграмма контейнеров системы МЕДИКАМЕНТЕ (целевое состояние To-Be)
+
+Person(patient, "Пациент", "Самостоятельная запись на приём, доступ к личным данным через мобильное приложение")
+Person(doctor, "Медицинский специалист", "Регистрация визитов, ввод результатов обследований")
+Person(admin, "Администратор", "Управление доступом, мониторинг безопасности, настройка системы")
+Person(accountant, "Бухгалтер", "Работа с финансовыми данными в 1С")
+Person(cashier, "Кассир", "Обработка платежей через ККМ")
+
+Enterprise_Boundary(medikamente, "Система МЕДИКАМЕНТЕ") {
+    
+    Container(mobile_app, "Мобильное приложение", "Flutter/React Native", "Самостоятельная запись, просмотр результатов, доступ к личным данным пациента")
+    
+    Container(web_portal, "Веб-портал", "React + TypeScript", "Интерфейс для врачей и администраторов, управление пациентами")
+    
+    Container(api_gateway, "API Gateway", "Spring Cloud Gateway", "Маршрутизация запросов, аутентификация, ограничение скорости (rate limiting)")
+    
+    Container(patient_service, "Сервис пациентов", "Java + Spring Boot", "Управление данными пациентов, регистрация, профили")
+    
+    Container(appointment_service, "Сервис записи", "Java + Spring Boot", "Управление расписанием, запись на приём")
+    
+    Container(medical_service, "Медицинский сервис", "Java + Spring Boot", "Ведение медицинских карт, результаты обследований")
+    
+    Container_Boundary(security_layer, "Слой безопасности (Privacy by Design)") {
+        Container(auth_service, "Сервис аутентификации", "Keycloak", "RBAC/ABAC, управление ролями и правами доступа")
+        
+        Container(encryption_service, "Сервис шифрования", "Java + Spring Boot", "Шифрование данных при хранении и передаче, управление ключами")
+        
+        Container(tagging_engine, "Движок тегирования", "Python", "Автоматическая классификация и тегирование конфиденциальных данных")
+        
+        Container(audit_service, "Сервис аудита", "Elasticsearch", "Логирование доступа к данным, мониторинг аномалий, алерты")
+    }
+    
+    Container_Boundary(analytics_layer, "Слой аналитики (Privacy by Design)") {
+        Container(data_lake, "Озеро данных", "ClickHouse + MinIO", "Хранение структурированных и неструктурированных данных с тегами конфиденциальности")
+        
+        Container(etl_service, "ETL-сервис", "Apache Spark", "Извлечение, трансформация, загрузка данных с учётом классификации")
+        
+        Container(analytics_service, "Аналитический сервис", "Python + Jupyter", "BI-отчёты, ML-модели, анализ данных с соблюдением принципов конфиденциальности")
+        
+        Container(anonymization_service, "Сервис анонимизации", "Python", "Обезличивание и обфускация данных для аналитики")
+    }
+    
+    ContainerDb(postgres_db, "Основная БД", "PostgreSQL", "Хранение данных пациентов, визитов, пользователей (зашифровано)")
+    
+    ContainerDb(audit_db, "БД аудита", "PostgreSQL", "Логи доступа, события безопасности")
+}
+
+System(1c_accounting, "1С:Бухгалтерия", "Учёт финансов, зарплата, кадры")
+System(1c_trade, "1С:Торговля и склад", "Управление складом, поставками лекарств")
+System(kkm, "ККМ", "Кассовые аппараты, обработка платежей")
+System(lab_system, "Лабораторная система", "Внешняя система лаборатории")
+System(exchange, "Exchange Mail Server", "Электронная почта, уведомления")
+System(file_server, "Файловый сервер", "Windows Server, хранение документов")
+
+Rel(patient, mobile_app, "использует", "HTTPS")
+Rel(doctor, web_portal, "использует", "HTTPS")
+Rel(admin, web_portal, "администрирует", "HTTPS")
+Rel(cashier, kkm, "использует")
+
+Rel(mobile_app, api_gateway, "запросы через", "HTTPS/REST")
+Rel(web_portal, api_gateway, "запросы через", "HTTPS/REST")
+
+Rel(api_gateway, auth_service, "проверка токенов", "gRPC")
+Rel(api_gateway, patient_service, "маршрутизация", "gRPC")
+Rel(api_gateway, appointment_service, "маршрутизация", "gRPC")
+Rel(api_gateway, medical_service, "маршрутизация", "gRPC")
+
+Rel(patient_service, encryption_service, "шифрование данных", "gRPC")
+Rel(appointment_service, encryption_service, "шифрование данных", "gRPC")
+Rel(medical_service, encryption_service, "шифрование данных", "gRPC")
+
+Rel(patient_service, tagging_engine, "классификация данных", "REST")
+Rel(medical_service, tagging_engine, "классификация данных", "REST")
+
+Rel(patient_service, postgres_db, "чтение/запись", "JDBC")
+Rel(appointment_service, postgres_db, "чтение/запись", "JDBC")
+Rel(medical_service, postgres_db, "чтение/запись", "JDBC")
+
+Rel(patient_service, audit_service, "логирование", "REST")
+Rel(appointment_service, audit_service, "логирование", "REST")
+Rel(medical_service, audit_service, "логирование", "REST")
+
+Rel(etl_service, data_lake, "загрузка данных", "JDBC/S3")
+Rel(etl_service, postgres_db, "извлечение данных", "JDBC")
+Rel(etl_service, anonymization_service, "анонимизация", "REST")
+Rel(analytics_service, data_lake, "чтение данных", "JDBC")
+Rel(analytics_service, anonymization_service, "запрос анонимизированных данных", "REST")
+
+Rel(patient_service, 1c_accounting, "передача фин. данных", "REST")
+Rel(patient_service, 1c_trade, "данные о лекарствах", "REST")
+Rel(kkm, 1c_accounting, "платежи", "OLE/TCP-IP")
+Rel(medical_service, lab_system, "результаты анализов", "REST/HTTP")
+Rel(patient_service, exchange, "уведомления", "SMTP")
+Rel(patient_service, file_server, "загрузка документов", "SMB/NFS")
+
+@enduml
