@@ -1,0 +1,24 @@
+@startuml
+' C2 diagram for Data Classification Engine
+package "Data Ingestion Layer" {
+  [Raw Data Files] as raw
+  [Batch Loader] as loader
+}
+package "Processing Layer" {
+  [Schema Detector] as schema
+  [Privacy Classifier] as classifier
+  [Metadata Store] as metadata
+}
+package "Storage Layer" {
+  [Secure Zone] as secure
+  [Public Zone] as public
+}
+
+' Relationships following C2 data flow
+raw --> loader : "files (Excel, PDF, JPG)"
+loader --> schema : "extract schema"
+schema --> classifier : "schema + sample"
+classifier --> metadata : "store classification"
+metadata --> secure : "store confidential"
+metadata --> public : "store non-confidential"
+@enduml
